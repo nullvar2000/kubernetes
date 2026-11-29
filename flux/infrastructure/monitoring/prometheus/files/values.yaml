@@ -138,7 +138,8 @@ grafana:
   # grafana holds the 5Gi RWO longhorn volume; a RollingUpdate surge pod can
   # never attach it while the old pod runs (single-writer) — helm rollout
   # deadlocks. Recreate is the standard strategy for single-replica RWO apps.
-  deploymentStrategy: Recreate
+  deploymentStrategy:
+    type: Recreate
   # The 14.6.1 chart renders an init-chown-data container (busybox) when
   # persistence is on; size it so the pod passes the require-resources policy.
   initChownData:
