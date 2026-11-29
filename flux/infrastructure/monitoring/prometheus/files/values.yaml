@@ -35,6 +35,17 @@ alertmanager:
           limits:
             cpu: 200m
             memory: 128Mi
+    # Operator-managed init container — sized so the pod passes the
+    # require-resources policy (initContainers[] merges by name, operator >=0.76).
+    initContainers:
+      - name: init-config-reloader
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
   route:
     main:
       enabled: true
@@ -195,6 +206,17 @@ prometheus:
         memory: 4Gi
     containers:
       - name: config-reloader
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+    # Operator-managed init container — sized so the pod passes the
+    # require-resources policy (initContainers[] merges by name, operator >=0.76).
+    initContainers:
+      - name: init-config-reloader
         resources:
           requests:
             cpu: 50m
