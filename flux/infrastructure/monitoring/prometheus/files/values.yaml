@@ -5,6 +5,36 @@ crds:
 
 alertmanager:
   enabled: true
+  # Persistence + sizing added 2026-11-29: nf-log/silences were emptyDir and
+  # lost on every rollout; resources added to clear the Kyverno require-resources
+  # audit (config-reloader sized via containers[] name-merge — resources: cannot
+  # reach operator-managed sidecars).
+  alertmanagerSpec:
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: longhorn
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 2Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 200Mi
+      limits:
+        cpu: 500m
+        memory: 500Mi
+    containers:
+      - name: config-reloader
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
   route:
     main:
       enabled: true
@@ -96,9 +126,73 @@ grafana:
   enabled: true
   adminUser: admin
   adminPassword: ${MONITORING_PROMETHEUS_GRAFANA_ADMIN_PASSWORD}
+  # Persistence added 2026-11-29: sqlite/user prefs/API keys were emptyDir.
+  # Chart default podSecurityContext.fsGroup=472 handles volume perms; the
+  # 14.x chart has no init-chown container.
+  persistence:
+    enabled: true
+    accessModes:
+      - ReadWriteOnce
+    size: 5Gi
+    storageClassName: longhorn
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  sidecar:
+    dashboards:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 300m
+          memory: 256Mi
+    datasources:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 300m
+          memory: 256Mi
 
 prometheus:
   enabled: true
+  # TSDB persistence added 2026-11-29 (was emptyDir; history died on every
+  # rollout). retentionSize (12GiB) caps usage ~80% of the 15Gi PVC to leave
+  # compaction/WAL headroom. config-reloader sized via containers[] merge.
+  prometheusSpec:
+    retention: 30d
+    retentionSize: 12GiB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: longhorn
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 15Gi
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        cpu: 2000m
+        memory: 4Gi
+    containers:
+      - name: config-reloader
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
   route:
     main:
       enabled: true
@@ -148,3 +242,32 @@ kubeEtcd:
     - 192.168.30.101
     - 192.168.30.102
     - 192.168.30.103
+
+# Sizing added 2026-11-29 (observed: operator 37Mi, ksm 33Mi, node-exporter
+# ~10-20Mi/node) — clears Kyverno require-resources audit on these pods.
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 150Mi
+    limits:
+      cpu: 500m
+      memory: 500Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
