@@ -142,23 +142,17 @@ grafana:
     limits:
       cpu: 1000m
       memory: 1Gi
+  # NOTE: grafana chart 13+/14.x uses ONE shared `sidecar.resources` key for
+  # all sidecar containers (_pod.tpl); the pre-13 per-feature
+  # sidecar.dashboards/.datasources.resources keys are silently ignored there.
   sidecar:
-    dashboards:
-      resources:
-        requests:
-          cpu: 50m
-          memory: 128Mi
-        limits:
-          cpu: 300m
-          memory: 256Mi
-    datasources:
-      resources:
-        requests:
-          cpu: 50m
-          memory: 128Mi
-        limits:
-          cpu: 300m
-          memory: 256Mi
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 300m
+        memory: 256Mi
 
 prometheus:
   enabled: true
