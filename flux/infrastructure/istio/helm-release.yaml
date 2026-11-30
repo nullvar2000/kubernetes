@@ -1,4 +1,3 @@
-
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -17,7 +16,7 @@ spec:
   chart:
     spec:
       chart: base
-      version: 1.29.10
+      version: 1.30.8
       sourceRef:
         kind: HelmRepository
         name: istio
@@ -41,11 +40,14 @@ spec:
   chart:
     spec:
       chart: istiod
-      version: 1.29.10
+      version: 1.30.8
       sourceRef:
         kind: HelmRepository
         name: istio
   values:
+    # Pinned: 1.30 changed the chart's default registry to registry.istio.io;
+    # keep pulls on the proven docker.io path (revisit in hop 3).
+    hub: docker.io/istio
     profile: ambient
     resources:
       requests:
@@ -74,11 +76,12 @@ spec:
   chart:
     spec:
       chart: cni
-      version: 1.29.10
+      version: 1.30.8
       sourceRef:
         kind: HelmRepository
         name: istio
   values:
+    hub: docker.io/istio
     profile: ambient
     resources:
       requests:
@@ -107,11 +110,12 @@ spec:
   chart:
     spec:
       chart: ztunnel
-      version: 1.29.10
+      version: 1.30.8
       sourceRef:
         kind: HelmRepository
         name: istio
   values:
+    hub: docker.io/istio
     resources:
       requests:
         cpu: 200m
