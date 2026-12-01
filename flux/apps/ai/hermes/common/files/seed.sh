@@ -62,27 +62,84 @@ BIN=/opt/data/.local/bin
 ensure_gitops_repo
 
 ensure_cron() {
-  name="$1"; schedule="$2"; prompt="$3"
+  name="$1"; schedule="$2"; prompt="$3"; deliver="${4:-}"
+  # Resolve the delivery target: empty = don't touch (preserve existing; for
+  # brand-new jobs Hermes' own default applies). `home` is an alias for the
+  # Mattermost home channel; anything else is passed through verbatim (the
+  # hermes target grammar: local | origin | mattermost:<id> | ...).
+  target=""
+  if [ -n "$deliver" ]; then
+    case "$deliver" in
+      home)
+        if [ -n "${MATTERMOST_HOME_CHANNEL:-}" ]; then
+          target="mattermost:${MATTERMOST_HOME_CHANNEL}"
+        else
+          echo "WARN: cron '$name' wants deliver 'home' but MATTERMOST_HOME_CHANNEL is unset (leaving deliver untouched)"
+        fi
+        ;;
+      *) target="$deliver" ;;
+    esac
+  fi
+
   if hermes cron list 2>/dev/null | grep -qi "$name"; then
-    echo "cron job '$name' already present"
+    # Existing job on the PVC: reconcile its delivery target if one is
+    # declared. Read current id + deliver via python (cron list output is
+    # ANSI-colored); `deliver` may be a string or a list in the record
+    # (hermes_cli coalesces null to ["local"]), normalize both to a string.
+    if [ -z "$target" ]; then
+      echo "cron job '$name' already present (deliver untouched)"
+      return 0
+    fi
+    current=$(CRON_NAME="$name" python3 - <<'PY' 2>/dev/null
+import os
+from cron.jobs import list_jobs
+for j in list_jobs(include_disabled=True):
+    if j.get("name") == os.environ["CRON_NAME"]:
+        d = j.get("deliver")
+        if isinstance(d, list):
+            d = ",".join(str(x) for x in d)
+        print(j.get("id", ""), d or "local")
+        break
+PY
+) || current=""
+    if [ -z "$current" ]; then
+      echo "WARN: cron '$name' present but current deliver unreadable (skipping reconcile)"
+      return 0
+    fi
+    jid=${current%% *}
+    cur=${current#* }
+    if [ "$cur" = "$target" ]; then
+      echo "cron job '$name' deliver already $target"
+    elif [ -n "$jid" ] && hermes cron edit "$jid" --deliver "$target" >/dev/null 2>&1; then
+      echo "reconciled cron '$name' deliver: $cur -> $target"
+    else
+      echo "WARN: could not reconcile cron '$name' deliver to $target (continuing)"
+    fi
     return 0
   fi
+
   # Paused canary: the operator resumes the jobs after first-boot setup
   # (Mattermost home channel + model verification) so pre-dispatch validation
   # does not immediately block on an unconfigured platform.
+  if [ -n "$target" ]; then set -- --deliver "$target"; else set --; fi
   hermes cron create "$schedule" "$prompt" \
     --name "$name" --paused \
     --paused-reason "Awaiting first-boot setup (Mattermost + model verification)" \
+    "$@" \
     || echo "WARN: could not seed cron '$name' (continuing; operator can create it manually)"
 }
 
 # Cron jobs are data, not code: per-overlay /seed/cron-jobs.tsv, one job per
-# line, tab-separated name/schedule/prompt (prompts contain spaces, no tabs).
-# Overlays without scheduled jobs simply omit the file.
+# line, tab-separated name/schedule/prompt/deliver (prompts contain spaces,
+# no tabs). The 4th deliver field is optional: empty = don't touch an existing
+# job's delivery target; `home` expands to mattermost:${MATTERMOST_HOME_CHANNEL}
+# (never put ${...} literals in the tsv itself — Flux envsub); other values
+# follow the hermes target grammar verbatim. No ${...} literals anywhere in
+# the file. Overlays without scheduled jobs simply omit the file.
 if [ -f "$SEED/cron-jobs.tsv" ]; then
-  while IFS="$(printf '\t')" read -r name schedule prompt; do
+  while IFS="$(printf '\t')" read -r name schedule prompt deliver; do
     [ -n "$name" ] || continue
-    ensure_cron "$name" "$schedule" "$prompt"
+    ensure_cron "$name" "$schedule" "$prompt" "$deliver"
   done < "$SEED/cron-jobs.tsv"
 fi
 
