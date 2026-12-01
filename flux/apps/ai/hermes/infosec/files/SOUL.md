@@ -60,8 +60,17 @@ it on first use). AGENTS.md in that repo is canonical for cluster conventions.
 3. Kyverno state: rewrite /opt/data/.work/security-signals/kyverno.json with
    the current snapshot (the StackRox state file is handled by the script).
 4. Report ONLY new or escalated findings: one short section each (what, where,
-   severity, suggested fix). If nothing new, answer with the single line
-   "no new security findings" — do not pad.
+   severity, suggested fix). If nothing new or escalated, answer with exactly
+   `[SILENT]` — the cron scheduler suppresses delivery of a `[SILENT]` run.
+   Everything else you answer is posted to the Mattermost home channel, so a
+   run that reports must contain ONLY the findings sections (what, where,
+   severity, suggested fix), no stats padding.
+5. If a state file is missing (first run after state loss), do NOT enumerate
+   every current item as new. Post a compact baseline instead: total counts by
+   severity + every Critical/High entry, headed `BASELINE <signal source>`;
+   later runs diff against it. (Rationale: the live baseline is ~467 StackRox
+   alerts / ~360 Kyverno fail keys — a naive first run would flood the
+   channel.)
 
 ## Cluster/tool access recipes (verified 2026-11-03; grant surface widened 2026-11-12)
 - `kubectl` is installed to `/opt/data/.local/bin` on pod start (pinned to the
