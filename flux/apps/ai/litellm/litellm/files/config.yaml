@@ -3,6 +3,9 @@ general_settings:
   disable_env_credential_login: true
   
 model_list:
+  # forge (192.168.30.225) currently serves only this model.
+  # STRATA_SERVER_API_KEY is forge's key — the variable is intentionally NOT
+  # renamed to avoid a sops re-encryption + Flux postBuild chicken-and-egg cycle.
   - model_name: qwen3.8-flash-next
     litellm_params:
       model: openai/qwen3.8-flash-next-iq3_s
@@ -13,30 +16,38 @@ model_list:
       input_cost_per_token: 0.000000042134        # $0.0421 / Mtok uncached prompt
       output_cost_per_token: 0.000000902435       # $0.9024 / Mtok generated
       cache_read_input_token_cost: 0.000000004213 # $0.0042 / Mtok cache hits
+  # kiln (192.168.30.240:9931) — llama-swap-style llama-server replacing the
+  # retired 192.168.30.254 host (P40/V620 box, decommissioned 2026-12). Single
+  # port for all models; models load on demand, so the first request after a
+  # model switch pays a load delay. Same API key as the old llama host
+  # (LLAMA_SERVER_API_KEY). Per-token costs below are still the 2025-09 P40/V620
+  # measurements — placeholders until re-measured on kiln with llm-cost.sh.
   - model_name: qwen3.8-27b
     litellm_params:
       model: openai/qwen3.8-27b
-      api_base: http://192.168.30.254:9931/v1
+      api_base: http://192.168.30.240:9931/v1
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 262144
-    # Local electricity cost (measured 2026-09-24 on 192.168.30.254):
-    # 2x Radeon Pro V620 ~227W under generation + ~50W system baseline = 277W,
-    # ~16.8 tok/s output / ~400 tok/s uncached prompt, rate $0.12215/kWh
-    # (Aug 2026: $217.43 / 1780 kWh). Re-estimate with
-    # /home/paul/llama-server/llm-cost.sh on the host.
+    # Local electricity cost: measured 2026-09-24 on the now-retired
+    # 192.168.30.254 host (2x Radeon Pro V620, ~227W under generation + ~50W
+    # system baseline = 277W, ~16.8 tok/s output / ~400 tok/s uncached prompt,
+    # rate $0.12215/kWh). kiln has different hardware (single ~32GB ROCm GPU);
+    # values kept as placeholders — re-estimate on kiln with llm-cost.sh.
     model_info:
       input_cost_per_token: 0.0000000235
       output_cost_per_token: 0.0000005605
       cache_read_input_token_cost: 0.00000000235
-  # P40 (192.168.30.254, GPU 0) costs measured 2026-09-24:
-  # active GPU W + ~50W system baseline, rate $0.12215/kWh (Aug 2026 bill).
-  # gemma-4-12b: 123W, 25.5 tok/s gen; gemma-4-26b (MoE A4B): 93W, 47.5 tok/s;
-  # muse-glimmer-30b: 154W, 12.5 tok/s. Only ~one model fits in the 24GB VRAM
-  # at a time (see --models-max on the llama container).
+  # Wattage/throughput numbers behind the per-token costs below were measured
+  # 2026-09-24 on the now-retired 192.168.30.254 host (P40, GPU 0: active GPU W
+  # + ~50W system baseline, rate $0.12215/kWh, Aug 2026 bill): gemma-4-12b
+  # 123W/25.5 tok/s gen; gemma-4-26b (MoE A4B) 93W/47.5 tok/s; muse-glimmer-30b
+  # 154W/12.5 tok/s. These models now run on kiln (192.168.30.240:9931,
+  # model-swap, only one resident at a time); the per-token costs below are
+  # stale placeholders pending re-measurement on kiln.
   - model_name: gemma4-12b
     litellm_params:
       model: openai/gemma-4-12b
-      api_base: http://192.168.30.254:9932/v1
+      api_base: http://192.168.30.240:9931/v1
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 131072
     model_info:
@@ -46,7 +57,7 @@ model_list:
   - model_name: gemma4-26b
     litellm_params:
       model: openai/gemma-4-26b
-      api_base: http://192.168.30.254:9932/v1
+      api_base: http://192.168.30.240:9931/v1
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 131072
     model_info:
@@ -56,13 +67,23 @@ model_list:
   - model_name: muse-glimmer-30b
     litellm_params:
       model: openai/muse-glimmer-30b
-      api_base: http://192.168.30.254:9932/v1
+      api_base: http://192.168.30.240:9931/v1
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 131072
     model_info:
       input_cost_per_token: 0.00000002790
       output_cost_per_token: 0.00000055180
       cache_read_input_token_cost: 0.00000000279
+  - model_name: qwen3.5-9b
+    litellm_params:
+      model: openai/qwen3.5-9b
+      api_base: http://192.168.30.240:9931/v1
+      api_key: os.environ/LLAMA_SERVER_API_KEY
+      # 131072 from the preset's --ctx-size; the router's reported
+      # context_length (262144) is the model native cap, not what the
+      # server is configured for.
+      max_context_length: 131072
+    # No model_info: electricity cost not yet measured on kiln.
 
 mcp_servers:
   searxng_local:
@@ -109,14 +130,6 @@ mcp_servers:
     auth_type: "bearer_token"
     auth_value: os.environ/BOOKSTACK_MCP_AUTH_TOKEN
     description: "BookStack wiki: books, pages, chapters, shelves, search, export, users/roles (writes follow the shim's scoped BookStack API token)"
-  # ComfyUI MCP gateway on the P40 host (supergateway, stateless Streamable
-  # HTTP; ai-server repo projects/comfyui). Bearer key = host-local
-  # COMFYUI_MCP_KEY; pod network 10.244.0.0/16 is allowlisted on 8001.
-  comfyui:
-    transport: "http"
-    url: "http://192.168.30.254:8001/mcp"
-    auth_type: "bearer_token"
-    auth_value: os.environ/COMFYUI_MCP_KEY
 
 # A2A agents (Hermes in-cluster). Invoked as model "a2a/<agent_name>" or via
 # the JSON-RPC passthrough POST /a2a/<agent_name> (message/send, tasks/get,
