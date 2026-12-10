@@ -59,9 +59,9 @@ spec:
         - name: FP_FORWARDED_ALLOW_IPS
           value: 10.244.0.0/16
         - name: FP_JOB_TIMEOUT_S
-          value: "1500"
+          value: "3600"
         - name: FP_MAX_OUTPUT_TOKENS
-          value: "65536"
+          value: "131072"
         - name: FP_RATE_LIMIT_PER_HOUR
           value: "20"
         - name: FP_ENDPOINT_ALLOWLIST
