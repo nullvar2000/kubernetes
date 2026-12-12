@@ -27,7 +27,7 @@ model_list:
       model: openai/qwen3.8-27b
       api_base: http://192.168.30.240:9931/v1
       api_key: os.environ/LLAMA_SERVER_API_KEY
-      max_context_length: 262144
+      max_context_length: 131072
     # Local electricity cost: measured 2026-09-24 on the now-retired
     # 192.168.30.254 host (2x Radeon Pro V620, ~227W under generation + ~50W
     # system baseline = 277W, ~16.8 tok/s output / ~400 tok/s uncached prompt,
