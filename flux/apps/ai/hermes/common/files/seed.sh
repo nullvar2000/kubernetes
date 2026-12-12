@@ -88,6 +88,24 @@ ensure_model
 ensure_cron() {
   name="$1"; schedule="$2"; prompt="$3"; deliver="${4:-}"; model="${5:-}"
 
+  # Resolve the delivery target: empty = don't touch (preserve existing; for
+  # brand-new jobs Hermes' own default applies). `home` is an alias for the
+  # Mattermost home channel; anything else is passed through verbatim (the
+  # hermes target grammar: local | origin | mattermost:<id> | ...).
+  target=""
+  if [ -n "$deliver" ]; then
+    case "$deliver" in
+      home)
+        if [ -n "${MATTERMOST_HOME_CHANNEL:-}" ]; then
+          target="mattermost:${MATTERMOST_HOME_CHANNEL}"
+        else
+          echo "WARN: cron '$name' wants deliver 'home' but MATTERMOST_HOME_CHANNEL is unset (leaving deliver untouched)"
+        fi
+        ;;
+      *) target="$deliver" ;;
+    esac
+  fi
+
   if hermes cron list 2>/dev/null | grep -qi "$name"; then
     # Existing job on the PVC: reconcile its delivery target and model pin if
     # declared (empty field = leave the existing value untouched — an empty
@@ -116,24 +134,6 @@ PY
     cur=${rest%% *}
     cur_model=${rest#* }
 
-    # Resolve the delivery target: empty = don't touch (preserve existing; for
-    # brand-new jobs Hermes' own default applies). `home` is an alias for the
-    # Mattermost home channel; anything else is passed through verbatim (the
-    # hermes target grammar: local | origin | mattermost:<id> | ...).
-    target=""
-    if [ -n "$deliver" ]; then
-      case "$deliver" in
-        home)
-          if [ -n "${MATTERMOST_HOME_CHANNEL:-}" ]; then
-            target="mattermost:${MATTERMOST_HOME_CHANNEL}"
-          else
-            echo "WARN: cron '$name' wants deliver 'home' but MATTERMOST_HOME_CHANNEL is unset (leaving deliver untouched)"
-          fi
-          ;;
-        *) target="$deliver" ;;
-      esac
-    fi
-
     if [ -n "$target" ] && [ "$cur" != "$target" ]; then
       :  # deliver change pending
     else
@@ -146,7 +146,7 @@ PY
     fi
 
     if [ -z "$target" ] && [ -z "$model" ]; then
-      echo "cron job '$name' already present (deliver${cur_model:+, model} unchanged)"
+      echo "cron job '$name' already present (deliver and model unchanged)"
       return 0
     fi
     if [ -z "$jid" ]; then
