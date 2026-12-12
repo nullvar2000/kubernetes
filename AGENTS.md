@@ -30,6 +30,7 @@ GitOps repo for a home Talos cluster (kingperch.xyz; 3 control-plane, 4 storage,
 - `toolbox/` is a distrobox dev image (fedora-toolbox + kubectl, talosctl, helm, flux, sops, age, codium); `toolbox/build.sh` rebuilds it. Only `kubectl` is symlinked onto the host PATH; run the others as `distrobox enter k8s44-1 -- <tool> ...` (e.g. `distrobox enter k8s44-1 -- flux reconcile kustomization flux-apps -n flux-system`)
 - `hosts/` = out-of-cluster host infrastructure. NOT Flux-synced — the repo files are the source of truth, applied manually on the target host (see each dir's README). (The former `hosts/comfyui/` example was removed after 192.168.30.254 was decommissioned in 2026-12; llama-served models now run on kiln, 192.168.30.240:9931)
 - `venv/` and `tmp/` are local scratch, not project content. `cleank8s.sh` deletes pods in Error/Failed/Unknown phase
+- Hermes agent model choice: `HERMES_MODEL_DEFAULT` / `HERMES_MODEL_CONTEXT` in each overlay's `files/agent.env`, reconciled into the PVC `config.yaml` by `seed.sh` on every pod start (`hermes config set`). Per-cron-job model = 5th column of `cron-jobs.tsv`. Editing `config.yaml.tmpl` alone does nothing to a running agent. `HERMES_MODEL` is not honoured for A2A/gateway sessions. Serving map: forge :8080 flash-next (256K) · forge :8081 qwen4-35b (32K, mostly-serial with :8080) · kiln :9931 parallel=1, one resident model (27b ctx 196608)
 
 ## Lab TODO (BookStack)
 

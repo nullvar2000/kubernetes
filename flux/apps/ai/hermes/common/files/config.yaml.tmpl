@@ -5,6 +5,11 @@
 # init; the legacy custom_providers list with key_env is what survives.
 # The key itself travels via env (agent-secrets Secret -> LITELLM_API_KEY);
 # key_env references its name, so no secret ever lands in git or on the PVC config.
+# model.default here is only the fresh-PVC fallback — the live value is
+# reconciled from HERMES_MODEL_DEFAULT (per-overlay agent.env) by seed.sh on
+# every pod start via `hermes config set`, and hermes normalizes this
+# custom_providers: list into a providers: dict on first boot (_config_version
+# bump).
 model:
   default: qwen3.8-flash-next
   provider: litellm-local
@@ -16,9 +21,13 @@ custom_providers:
     model: qwen3.8-flash-next
     models:
       qwen3.8-27b:
-        context_length: 262144
+        # live kiln serving cap (models-preset.ini ctx-size / litellm
+        # max_input_tokens)
+        context_length: 196608
       qwen3.8-flash-next:
         context_length: 262144
+      qwen4-35b:
+        context_length: 32768
 
 # LiteLLM MCP gateway (mcp_servers in litellm's config.yaml) exposes each
 # upstream at /mcp/<server_name> on streamable HTTP (verified 2026-11-03).
