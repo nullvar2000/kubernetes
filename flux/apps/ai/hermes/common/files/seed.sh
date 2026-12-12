@@ -61,35 +61,40 @@ ensure_gitops_repo() {
 BIN=/opt/data/.local/bin
 ensure_gitops_repo
 
-ensure_cron() {
-  name="$1"; schedule="$2"; prompt="$3"; deliver="${4:-}"
-  # Resolve the delivery target: empty = don't touch (preserve existing; for
-  # brand-new jobs Hermes' own default applies). `home` is an alias for the
-  # Mattermost home channel; anything else is passed through verbatim (the
-  # hermes target grammar: local | origin | mattermost:<id> | ...).
-  target=""
-  if [ -n "$deliver" ]; then
-    case "$deliver" in
-      home)
-        if [ -n "${MATTERMOST_HOME_CHANNEL:-}" ]; then
-          target="mattermost:${MATTERMOST_HOME_CHANNEL}"
-        else
-          echo "WARN: cron '$name' wants deliver 'home' but MATTERMOST_HOME_CHANNEL is unset (leaving deliver untouched)"
-        fi
-        ;;
-      *) target="$deliver" ;;
-    esac
+ensure_model() {
+  # Desired inference model is git-owned (per-overlay agent.env), but the model
+  # lives in $DATA/config.yaml — runtime state hermes rewrites (its own writer
+  # tightened that file to 0640 hermes:hermes, hence seed-agent's DAC_OVERRIDE).
+  # Reconcile on every pod start, exactly like SOUL.md is re-copied.
+  # NB: HERMES_MODEL is deliberately NOT used: the A2A/gateway path resolves the
+  # model from config.yaml only (tui_gateway/server.py:_config_model_target).
+  [ -n "${HERMES_MODEL_DEFAULT:-}" ] || return 0
+  current=$(hermes config get model.default 2>/dev/null | tail -1 | tr -d '[:space:]')
+  if [ "$current" = "$HERMES_MODEL_DEFAULT" ]; then
+    echo "model.default already $HERMES_MODEL_DEFAULT"
+  elif hermes config set model.default "$HERMES_MODEL_DEFAULT" >/dev/null 2>&1; then
+    echo "reconciled model.default: ${current:-<unset>} -> $HERMES_MODEL_DEFAULT"
+  else
+    echo "WARN: could not set model.default (need DAC_OVERRIDE? continuing)"
+    return 0
   fi
+  if [ -n "${HERMES_MODEL_CONTEXT:-}" ]; then
+    hermes config set model.context_length "$HERMES_MODEL_CONTEXT" >/dev/null 2>&1 \
+      || echo "WARN: could not set model.context_length (continuing)"
+  fi
+}
+ensure_model
+
+ensure_cron() {
+  name="$1"; schedule="$2"; prompt="$3"; deliver="${4:-}"; model="${5:-}"
 
   if hermes cron list 2>/dev/null | grep -qi "$name"; then
-    # Existing job on the PVC: reconcile its delivery target if one is
-    # declared. Read current id + deliver via python (cron list output is
-    # ANSI-colored); `deliver` may be a string or a list in the record
-    # (hermes_cli coalesces null to ["local"]), normalize both to a string.
-    if [ -z "$target" ]; then
-      echo "cron job '$name' already present (deliver untouched)"
-      return 0
-    fi
+    # Existing job on the PVC: reconcile its delivery target and model pin if
+    # declared (empty field = leave the existing value untouched — an empty
+    # model must NOT unpin). Read current id + deliver + model via python
+    # (cron list output is ANSI-colored); `deliver` may be a string or a list
+    # in the record (hermes_cli coalesces null to ["local"]), normalize both
+    # to a string.
     current=$(CRON_NAME="$name" python3 - <<'PY' 2>/dev/null
 import os
 from cron.jobs import list_jobs
@@ -98,22 +103,63 @@ for j in list_jobs(include_disabled=True):
         d = j.get("deliver")
         if isinstance(d, list):
             d = ",".join(str(x) for x in d)
-        print(j.get("id", ""), d or "local")
+        print(j.get("id", ""), d or "local", j.get("model") or "unpinned")
         break
 PY
 ) || current=""
     if [ -z "$current" ]; then
-      echo "WARN: cron '$name' present but current deliver unreadable (skipping reconcile)"
+      echo "WARN: cron '$name' present but current deliver/model unreadable (skipping reconcile)"
       return 0
     fi
     jid=${current%% *}
-    cur=${current#* }
-    if [ "$cur" = "$target" ]; then
-      echo "cron job '$name' deliver already $target"
-    elif [ -n "$jid" ] && hermes cron edit "$jid" --deliver "$target" >/dev/null 2>&1; then
-      echo "reconciled cron '$name' deliver: $cur -> $target"
+    rest=${current#* }
+    cur=${rest%% *}
+    cur_model=${rest#* }
+
+    # Resolve the delivery target: empty = don't touch (preserve existing; for
+    # brand-new jobs Hermes' own default applies). `home` is an alias for the
+    # Mattermost home channel; anything else is passed through verbatim (the
+    # hermes target grammar: local | origin | mattermost:<id> | ...).
+    target=""
+    if [ -n "$deliver" ]; then
+      case "$deliver" in
+        home)
+          if [ -n "${MATTERMOST_HOME_CHANNEL:-}" ]; then
+            target="mattermost:${MATTERMOST_HOME_CHANNEL}"
+          else
+            echo "WARN: cron '$name' wants deliver 'home' but MATTERMOST_HOME_CHANNEL is unset (leaving deliver untouched)"
+          fi
+          ;;
+        *) target="$deliver" ;;
+      esac
+    fi
+
+    if [ -n "$target" ] && [ "$cur" != "$target" ]; then
+      :  # deliver change pending
     else
-      echo "WARN: could not reconcile cron '$name' deliver to $target (continuing)"
+      target=""
+    fi
+    if [ -n "$model" ] && [ "$cur_model" != "$model" ]; then
+      :  # model change pending
+    else
+      model=""
+    fi
+
+    if [ -z "$target" ] && [ -z "$model" ]; then
+      echo "cron job '$name' already present (deliver${cur_model:+, model} unchanged)"
+      return 0
+    fi
+    if [ -z "$jid" ]; then
+      echo "WARN: could not reconcile cron '$name' (no job id; continuing)"
+      return 0
+    fi
+    if [ -n "$target" ]; then set -- --deliver "$target"; else set --; fi
+    if [ -n "$model" ]; then set -- "$@" --model "$model"; fi
+    if hermes cron edit "$jid" "$@" >/dev/null 2>&1; then
+      [ -z "$target" ] || echo "reconciled cron '$name' deliver: $cur -> ${target}"
+      [ -z "$model" ] || echo "reconciled cron '$name' model: $cur_model -> $model"
+    else
+      echo "WARN: could not reconcile cron '$name' (deliver/model; continuing)"
     fi
     return 0
   fi
@@ -122,6 +168,7 @@ PY
   # (Mattermost home channel + model verification) so pre-dispatch validation
   # does not immediately block on an unconfigured platform.
   if [ -n "$target" ]; then set -- --deliver "$target"; else set --; fi
+  if [ -n "$model" ]; then set -- "$@" --model "$model"; fi
   hermes cron create "$schedule" "$prompt" \
     --name "$name" --paused \
     --paused-reason "Awaiting first-boot setup (Mattermost + model verification)" \
@@ -130,16 +177,19 @@ PY
 }
 
 # Cron jobs are data, not code: per-overlay /seed/cron-jobs.tsv, one job per
-# line, tab-separated name/schedule/prompt/deliver (prompts contain spaces,
-# no tabs). The 4th deliver field is optional: empty = don't touch an existing
-# job's delivery target; `home` expands to mattermost:${MATTERMOST_HOME_CHANNEL}
-# (never put ${...} literals in the tsv itself — Flux envsub); other values
-# follow the hermes target grammar verbatim. No ${...} literals anywhere in
-# the file. Overlays without scheduled jobs simply omit the file.
+# line, tab-separated name/schedule/prompt/deliver/model (prompts contain
+# spaces, no tabs). The 4th deliver field is optional: empty = don't touch an
+# existing job's delivery target; `home` expands to
+# mattermost:${MATTERMOST_HOME_CHANNEL} (never put ${...} literals in the tsv
+# itself — Flux envsub); other values follow the hermes target grammar
+# verbatim. The 5th model field is optional: empty = leave an existing job's
+# model pin untouched (never unpin); a value pins/reconciles the job's model
+# via `hermes cron edit --model`. No ${...} literals anywhere in the file.
+# Overlays without scheduled jobs simply omit the file.
 if [ -f "$SEED/cron-jobs.tsv" ]; then
-  while IFS="$(printf '\t')" read -r name schedule prompt deliver; do
+  while IFS="$(printf '\t')" read -r name schedule prompt deliver model; do
     [ -n "$name" ] || continue
-    ensure_cron "$name" "$schedule" "$prompt" "$deliver"
+    ensure_cron "$name" "$schedule" "$prompt" "$deliver" "$model"
   done < "$SEED/cron-jobs.tsv"
 fi
 

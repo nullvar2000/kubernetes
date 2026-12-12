@@ -77,7 +77,9 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
-              add: ["CHOWN", "FOWNER"]
+              # DAC_OVERRIDE (mirrors install-tools): ensure_model must rewrite
+              # config.yaml, which hermes itself keeps 0640 hermes:hermes.
+              add: ["CHOWN", "FOWNER", "DAC_OVERRIDE"]
           resources:
             requests:
               memory: 128Mi
