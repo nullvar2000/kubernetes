@@ -3,9 +3,11 @@ general_settings:
   disable_env_credential_login: true
   
 model_list:
-  # forge (forge.kingperch.xyz / 192.168.30.225) currently serves only this
-  # model. Endpoints use the FQDN: the UDM split-horizon zone answers with the
-  # LAN IP, so this resolves correctly from in-cluster pods too.
+  # forge (forge.kingperch.xyz / 192.168.30.225) runs two API-key-gated
+  # strata units: qwen3.8-flash-next on :8080, qwen4-35b on :8081 — same key
+  # for both (STRATA_SERVER_API_KEY). Endpoints use the FQDN: the UDM
+  # split-horizon zone answers with the LAN IP, so this resolves correctly
+  # from in-cluster pods too.
   # STRATA_SERVER_API_KEY is forge's key — the variable is intentionally NOT
   # renamed to avoid a sops re-encryption + Flux postBuild chicken-and-egg cycle.
   - model_name: qwen3.8-flash-next
@@ -18,6 +20,19 @@ model_list:
       input_cost_per_token: 0.000000042134        # $0.0421 / Mtok uncached prompt
       output_cost_per_token: 0.000000902435       # $0.9024 / Mtok generated
       cache_read_input_token_cost: 0.000000004213 # $0.0042 / Mtok cache hits
+  # the strata-qwen4 unit (RX 6700-class card, q4_lite format); id below is
+  # what GET :8081/v1/models reports. See hosts/forge.md in the ai-server repo.
+  - model_name: qwen4-35b
+    litellm_params:
+      model: openai/qwen4-35b-a3b-compact
+      api_base: http://forge.kingperch.xyz:8081/v1
+      api_key: os.environ/STRATA_SERVER_API_KEY
+      # 32768 from the unit's --max-context (launch profile qwen4-32k.json);
+      # the model's native cap is higher but this instance runs 32K only.
+      max_context_length: 32768
+    model_info:
+      max_input_tokens: 32768 # = serving ctx (see qwen3.8-27b note re: v1.113.x)
+    # No cost entries: electricity cost not yet measured on forge.
   # kiln (kiln.kingperch.xyz:9931 / 192.168.30.240) — llama-swap-style
   # llama-server replacing the
   # retired 192.168.30.254 host (P40/V620 box, decommissioned 2026-12). Single
