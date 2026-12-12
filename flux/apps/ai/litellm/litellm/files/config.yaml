@@ -37,6 +37,10 @@ model_list:
     # rate $0.12215/kWh). kiln has different hardware (single ~32GB ROCm GPU);
     # values kept as placeholders — re-estimate on kiln with llm-cost.sh.
     model_info:
+      # Effective context cap for litellm: v1.113.x ignores
+      # litellm_params.max_context_length (kept above for older/newer
+      # releases); the cost map otherwise claims the 262144 native cap.
+      max_input_tokens: 196608
       input_cost_per_token: 0.0000000235
       output_cost_per_token: 0.0000005605
       cache_read_input_token_cost: 0.00000000235
@@ -54,6 +58,7 @@ model_list:
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 131072
     model_info:
+      max_input_tokens: 131072 # = preset --ctx-size (see qwen3.8-27b note)
       input_cost_per_token: 0.00000001554
       output_cost_per_token: 0.00000022991
       cache_read_input_token_cost: 0.00000000155
@@ -64,6 +69,7 @@ model_list:
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 131072
     model_info:
+      max_input_tokens: 131072 # = preset --ctx-size (see qwen3.8-27b note)
       input_cost_per_token: 0.00000000834
       output_cost_per_token: 0.00000010191
       cache_read_input_token_cost: 0.00000000083
@@ -74,6 +80,7 @@ model_list:
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 131072
     model_info:
+      max_input_tokens: 131072 # = preset --ctx-size (see qwen3.8-27b note)
       input_cost_per_token: 0.00000002790
       output_cost_per_token: 0.00000055180
       cache_read_input_token_cost: 0.00000000279
@@ -86,7 +93,9 @@ model_list:
       # context_length (262144) is the model native cap, not what the
       # server is configured for.
       max_context_length: 131072
-    # No model_info: electricity cost not yet measured on kiln.
+    model_info:
+      max_input_tokens: 131072 # = preset --ctx-size (see qwen3.8-27b note)
+    # No cost entries: electricity cost not yet measured on kiln.
 
 mcp_servers:
   searxng_local:
