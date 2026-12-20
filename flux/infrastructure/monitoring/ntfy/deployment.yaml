@@ -42,13 +42,14 @@ spec:
           # is rejected after the 'add' subcommand; it is supplied via its
           # EnvVars (NTFY_AUTH_FILE) instead. NTFY_PASSWORD is the documented
           # scripted way to set the password (docs: user add/update).
+          # 'user add' refuses to create the auth DB itself ("start the server
+          # at least once"); touch the file first — an empty file is a valid
+          # SQLite DB and ntfy runs its schema migrations on it (verified
+          # end-to-end against the v2.38 image in a container).
           command:
-            - ntfy
-            - user
-            - add
-            - --role=admin
-            - --ignore-exists
-            - kingperch
+            - sh
+            - -c
+            - touch "$NTFY_AUTH_FILE" && ntfy user add --role=admin --ignore-exists kingperch
           env:
             - name: NTFY_AUTH_FILE
               value: /var/lib/ntfy/auth.db
