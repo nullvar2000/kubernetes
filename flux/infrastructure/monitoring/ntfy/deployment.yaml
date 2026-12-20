@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ntfy
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: ntfy
+    app.kubernetes.io/instance: ntfy
+    app.kubernetes.io/managed-by: flux
+    app.kubernetes.io/part-of: monitoring
+spec:
+  replicas: 1
+  # RWO longhorn volume: RollingUpdate surge pod can never attach while the old
+  # pod runs (same reason as grafana). Recreate is required.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ntfy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ntfy
+        app.kubernetes.io/instance: ntfy
+        app.kubernetes.io/managed-by: flux
+        app.kubernetes.io/part-of: monitoring
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Declarative bootstrap of the admin user (no kubectl exec needed).
+        # Idempotent via --ignore-exists; does NOT rotate passwords of existing
+        # users — rotation is a manual 'ntfy user change-pass' (plan §9).
+        - name: seed-admin-user
+          image: docker.io/binwiederhier/ntfy:v2.38.4 # {"$imagepolicy": "flux-system:ntfy-policy"}
+          command:
+            - ntfy
+            - user
+            - add
+            - --role=admin
+            - --ignore-exists
+            - --auth-file
+            - /var/lib/ntfy/auth.db
+            - kingperch
+          env:
+            - name: NTFY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ntfy
+                  key: admin-password
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/ntfy
+      containers:
+        - name: ntfy
+          image: docker.io/binwiederhier/ntfy:v2.38.4 # {"$imagepolicy": "flux-system:ntfy-policy"}
+          args: ["serve"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: NTFY_LISTEN_HTTP
+              value: ":8080"
+            - name: NTFY_BASE_URL
+              value: https://ntfy.${GLOBAL_DOMAIN}
+            - name: NTFY_BEHIND_PROXY
+              value: "true"
+            - name: NTFY_CACHE_FILE
+              value: /var/lib/ntfy/cache.db
+            - name: NTFY_CACHE_DURATION
+              value: "24h"
+            - name: NTFY_AUTH_FILE
+              value: /var/lib/ntfy/auth.db
+            - name: NTFY_AUTH_DEFAULT_ACCESS
+              value: deny-all
+            - name: NTFY_ENABLE_LOGIN
+              value: "true"
+            - name: NTFY_ENABLE_METRICS
+              value: "true"
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/ntfy
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ntfy-data

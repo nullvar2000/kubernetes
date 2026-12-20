@@ -11,3 +11,6 @@ configMapGenerator:
     namespace: monitoring
     files:
       - files/relay.py
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled

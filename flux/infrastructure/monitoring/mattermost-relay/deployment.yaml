@@ -46,6 +46,19 @@ spec:
                 secretKeyRef:
                   name: mattermost-relay
                   key: relay-token
+            - name: NTFY_URL
+              value: http://ntfy.monitoring.svc.cluster.local:8080
+            - name: NTFY_TOPIC
+              value: homelab-alerts
+            - name: NTFY_USER
+              value: kingperch
+            - name: NTFY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ntfy
+                  key: admin-password
+            - name: NTFY_ACTION_URL
+              value: https://alertmanager.${GLOBAL_DOMAIN}
           readinessProbe:
             httpGet:
               path: /healthz
