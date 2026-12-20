@@ -38,16 +38,20 @@ spec:
         # users — rotation is a manual 'ntfy user change-pass' (plan §9).
         - name: seed-admin-user
           image: docker.io/binwiederhier/ntfy:v2.38.4 # {"$imagepolicy": "flux-system:ntfy-policy"}
+          # NB: --auth-file belongs to the parent 'user' command's flag set and
+          # is rejected after the 'add' subcommand; it is supplied via its
+          # EnvVars (NTFY_AUTH_FILE) instead. NTFY_PASSWORD is the documented
+          # scripted way to set the password (docs: user add/update).
           command:
             - ntfy
             - user
             - add
             - --role=admin
             - --ignore-exists
-            - --auth-file
-            - /var/lib/ntfy/auth.db
             - kingperch
           env:
+            - name: NTFY_AUTH_FILE
+              value: /var/lib/ntfy/auth.db
             - name: NTFY_PASSWORD
               valueFrom:
                 secretKeyRef:
