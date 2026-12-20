@@ -1,0 +1,19 @@
+# Scrape ntfy's /metrics (NTFY_ENABLE_METRICS on the main listener).
+# The `release` label is what the kube-prometheus-stack Prometheus CR selects
+# on — same convention as flux/infrastructure/stackrox/service-monitor.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ntfy
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ntfy
+  endpoints:
+    - port: http
+      path: /metrics
+      scheme: http
+      interval: 60s

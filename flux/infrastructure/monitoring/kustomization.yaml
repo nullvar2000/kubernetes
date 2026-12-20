@@ -4,4 +4,5 @@ kind: Kustomization
 resources:
   - mattermost-relay
   - metrics-server
+  - ntfy
   - prometheus
