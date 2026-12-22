@@ -117,6 +117,30 @@ spec:
             - name: a2a
               containerPort: 9900
               protocol: TCP
+          # Probes gate on the A2A server (:9900) — the hard dependency of the
+          # LiteLLM /a2a passthrough. Incident 2026-12-22: the gateway died and
+          # s6 could not re-exec it, but the pod read 1/1 Ready for ~35 min
+          # because no probe existed. :9900 binds ~3 min after container start
+          # (measured), hence the startupProbe budget below.
+          startupProbe:
+            tcpSocket:
+              port: a2a
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 40  # ~6.5 min max before the container restarts
+          readinessProbe:
+            tcpSocket:
+              port: a2a
+            periodSeconds: 15
+            timeoutSeconds: 2
+            failureThreshold: 2   # out of Service endpoints within ~30s
+            successThreshold: 1
+          livenessProbe:
+            tcpSocket:
+              port: a2a
+            periodSeconds: 30
+            timeoutSeconds: 2
+            failureThreshold: 5   # container restart ~2.5 min after :9900 dies
           resources:
             requests:
               memory: 64Mi

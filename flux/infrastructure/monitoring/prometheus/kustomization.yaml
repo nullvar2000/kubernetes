@@ -8,6 +8,7 @@ resources:
   - grafana-httproute.yaml
   - helm-release.yaml
   - helm-repo.yaml
+  - hermes-rules.yaml
   - namespace.yaml
 
 configMapGenerator:
