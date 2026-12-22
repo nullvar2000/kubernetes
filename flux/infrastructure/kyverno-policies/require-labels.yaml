@@ -36,7 +36,7 @@ spec:
       expression: >-
         !(object.metadata.namespace in
         ['avahi-reflector', 'cert-manager', 'default', 'external-mdns',
-        'flux-system', 'ingress-nginx', 'intel-gpu-plugin', 'istio-gateway',
+        'flux-system', 'intel-gpu-plugin', 'istio-gateway',
         'istio-system', 'kube-system', 'kubelet-serving-cert-approver',
         'kyverno', 'longhorn-system', 'metallb', 'monitoring',
         'node-feature-discovery', 'stackrox', 'stackrox-operator-system'])
