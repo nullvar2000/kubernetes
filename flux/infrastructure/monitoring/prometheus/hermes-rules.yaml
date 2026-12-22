@@ -1,0 +1,22 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: hermes-agent-gateway
+spec:
+  groups:
+    - name: hermes
+      rules:
+        - alert: HermesAgentNotReady
+          expr: kube_pod_status_ready{condition="false", namespace=~"hermes-.*"} == 1
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'hermes agent pod {{ $this.namespace }}/{{ $this.pod }} NotReady for over 5 minutes'
+            description: >-
+              A hermes agent pod has been NotReady for 5+ minutes, i.e. the A2A
+              gateway (:9900) never bound or keeps dying through the liveness
+              self-heal. Check kubectl logs -c agent (s6 'exec: fatal' loop
+              spam), then the node container runtime (incident 2026-12-22:
+              exec EIO on talos-w03 rootfs).
