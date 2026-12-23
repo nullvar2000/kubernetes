@@ -1,0 +1,21 @@
+# Block-level offsite backups, scoped by group label to the postgres volumes
+# (three STS PVCs get the labels via a one-time kubectl after merge; keycloak's
+# PVC is labeled declaratively). full-backup-interval: 6 => every 7th run
+# (weekly) is a full backup. retain: 7 daily generations.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: postgres-backup
+  namespace: longhorn-system
+spec:
+  name: postgres-backup
+  task: backup
+  cron: "15 2 * * *"
+  retain: 7
+  concurrency: 1
+  groups:
+    - postgres
+  parameters:
+    full-backup-interval: "6"
+  labels:
+    offsite: kasumi

@@ -1,0 +1,84 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: pg-dump-papernx
+  namespace: paperless-ngx
+  labels:
+    app.kubernetes.io/name: pg-dump
+    app: postgres
+    app.kubernetes.io/component: backup
+spec:
+  schedule: "50 4 * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: pg-dump
+            app: postgres
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: pg-dump
+              image: docker.io/library/postgres:18.7-alpine3.25 # {"$imagepolicy": "flux-system:postgres-18-policy"}
+              command: ["sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  ts=$(date -u +%Y%m%d-%H%M)
+                  pg_dump --format=custom --file=/backups/paperless-$ts.dump
+                  find /backups -type f -name '*.dump' -mtime +14 -delete
+              env:
+                - name: PGHOST
+                  value: postgres
+                - name: PGPORT
+                  value: "5432"
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres
+                      key: DB_USER
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres
+                      key: DB_PASSWORD
+                - name: PGDATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres
+                      key: DB_NAME
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: offsite
+                  mountPath: /backups
+                  subPath: pg-dumps/paperless
+          volumes:
+            - name: offsite
+              nfs:
+                server: kasumi
+                path: /Scratch/offsite

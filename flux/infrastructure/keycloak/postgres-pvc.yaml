@@ -6,6 +6,8 @@ metadata:
   namespace: keycloak
   labels:
     app: postgres
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/postgres: enabled
 spec:
   storageClassName: longhorn
   accessModes:

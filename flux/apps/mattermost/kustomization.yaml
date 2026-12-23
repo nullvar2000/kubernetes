@@ -5,6 +5,7 @@ resources:
   - postgres/imageupdateautomation.yaml
   - postgres/service.yaml
   - postgres/statefulset.yaml
+  - postgres/backup-cronjob.yaml
   - helm-release.yaml
   - helm-repo.yaml
   - httproute.yaml

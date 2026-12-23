@@ -1,0 +1,13 @@
+# Longhorn's own default backup target CR (exists in-cluster since v1.8 install;
+# Flux adopts it). NFS needs no credentialSecret. Do NOT disable/rename this
+# file later: Flux prune would DELETE Longhorn's `default` BackupTarget CR.
+# Path verified 2026-12-23: share `offsite` on ReadyNAS volume Scratch
+# (`mount -t nfs4 kasumi:/Scratch/offsite` OK; v4 path == v3 path).
+apiVersion: longhorn.io/v1beta2
+kind: BackupTarget
+metadata:
+  name: default
+  namespace: longhorn-system
+spec:
+  backupTargetURL: nfs://kasumi:/Scratch/offsite
+  credentialSecret: ""

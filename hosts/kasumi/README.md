@@ -61,8 +61,11 @@ nfs packages on the NAS.
    (If a future firmware ever breaks it, re-test the alternative form
    `kasumi:/offsite` and update the Longhorn backupTargetURL accordingly.)
 
-5. SSH: `mkdir -p /Scratch/offsite/pg-dumps` (also auto-created per-subPath by
-   kubelet on first CronJob mount — create it anyway for the smoke test).
+5. SSH: `mkdir -p /Scratch/offsite/pg-dumps/{keycloak,mattermost,litellm,paperless}`
+   then `chown -R 70:70 /Scratch/offsite/pg-dumps` — REQUIRED before the first
+   pg_dump run: the dump pods run as the postgres image's non-root user (uid 70),
+   and kubelet would otherwise create the subPath dirs root-owned (write denied).
+   The Longhorn backupstore dirs stay root-owned on purpose (Longhorn mounts as root).
 
 ## Capacity
 /Scratch/offsite holds: Longhorn backupstore (4 postgres volumes, 7 generations,
