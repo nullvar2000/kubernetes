@@ -50,4 +50,4 @@ spec:
       messageExpression: >-
         'Workload ' + object.metadata.namespace + '/' + object.metadata.name +
         ' must have a non-empty app.kubernetes.io/name label. Found labels: ' +
-        (has(object.metadata.labels) ? string(object.metadata.labels) : 'none')
+        (has(object.metadata.labels) ? object.metadata.labels.map(k, k + '=' + object.metadata.labels[k]).join(', ') : 'none')
