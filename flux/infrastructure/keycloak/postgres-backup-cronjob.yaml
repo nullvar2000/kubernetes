@@ -24,6 +24,12 @@ spec:
             app: postgres
         spec:
           restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: pg-dump
               image: docker.io/library/postgres:17.9-alpine3.23 # {"$imagepolicy": "flux-system:postgres-17-policy"}
@@ -61,6 +67,12 @@ spec:
                 limits:
                   cpu: 500m
                   memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
               volumeMounts:
                 - name: offsite
                   mountPath: /backups
