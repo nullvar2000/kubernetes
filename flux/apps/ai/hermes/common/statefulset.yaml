@@ -4,6 +4,7 @@ metadata:
   name: hermes
   labels:
     app: hermes
+    app.kubernetes.io/name: hermes
 spec:
   persistentVolumeClaimRetentionPolicy:
     whenDeleted: Retain
