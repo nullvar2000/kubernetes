@@ -1,0 +1,26 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: offsite-postgres-backup
+  labels:
+    app.kubernetes.io/name: offsite-postgres-backup
+spec:
+  groups:
+    - name: offsite-backup
+      rules:
+        - alert: OffsitePostgresDumpStale
+          expr: (time() - max(kube_job_status_succeeded{job_name=~"pg-dump-.+"})) > 259200
+          for: 12h
+          labels:
+            severity: warning
+          annotations:
+            summary: No successful offsite pg_dump job in the last 72 hours
+            runbook: check kubectl get cronjob -A -l app.kubernetes.io/name=pg-dump, then job pods, then kasumi /Scratch/offsite/pg-dumps
+        - alert: OffsitePostgresDumpNeverRan
+          expr: absent(kube_job_created{job_name=~"pg-dump-.+"})
+          for: 30h
+          labels:
+            severity: warning
+          annotations:
+            summary: No pg-dump CronJob has created any job in 30 hours (cron disabled or CronJobs missing)
+            runbook: kubectl get cronjob -A -l app.kubernetes.io/name=pg-dump

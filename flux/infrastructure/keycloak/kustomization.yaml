@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - postgres-pvc.yaml
+  - postgres-backup-cronjob.yaml
   - postgres-secrets.clear.yaml
   - postgres-statefulset.yaml
   - postgres-service.yaml

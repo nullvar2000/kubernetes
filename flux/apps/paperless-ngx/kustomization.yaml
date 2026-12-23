@@ -8,6 +8,7 @@ resources:
   - postgres/imageupdateautomation.yaml
   - postgres/service.yaml
   - postgres/statefulset.yaml
+  - postgres/backup-cronjob.yaml
   - redis/deployment.yaml
   - redis/imageupdateautomation.yaml
   - redis/service.yaml

@@ -10,6 +10,7 @@ resources:
   - helm-repo.yaml
   - hermes-rules.yaml
   - namespace.yaml
+  - offsite-backup-alerts.yaml
 
 configMapGenerator:
   - name: helm-values
