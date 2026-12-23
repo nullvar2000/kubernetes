@@ -1,0 +1,12 @@
+# Longhorn setting: rolling engine-image upgrades (live for attached+healthy,
+# offline for detached). 0 disables. Set 2026-12-23 to migrate the 19 volumes
+# still on v1.11.1 engines after the manager went to v1.11.3 (verified via
+# kubectl; the BookStack TODO's "93" was the engineimages REFCOUNT column).
+# Ramp protocol: 1 for the first observation window, then 3 (docs
+# recommendation). Setting CRs carry a top-level `value` (v1.11 CRD).
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: concurrent-automatic-engine-upgrade-per-node-limit
+  namespace: longhorn-system
+value: "1"
