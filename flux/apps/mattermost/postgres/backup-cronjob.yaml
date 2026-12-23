@@ -26,8 +26,8 @@ spec:
           restartPolicy: Never
           automountServiceAccountToken: false
           securityContext:
-            runAsUser: 0
-            runAsGroup: 0
+            runAsUser: 70
+            runAsGroup: 70
             seccompProfile:
               type: RuntimeDefault
           containers:
