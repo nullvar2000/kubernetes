@@ -13,7 +13,7 @@ spec:
           labels:
             severity: warning
           annotations:
-            summary: 'hermes agent pod {{ $this.namespace }}/{{ $this.pod }} NotReady for over 5 minutes'
+            summary: 'hermes agent pod {{ $labels.namespace }}/{{ $labels.pod }} NotReady for over 5 minutes'
             description: >-
               A hermes agent pod has been NotReady for 5+ minutes, i.e. the A2A
               gateway (:9900) never bound or keeps dying through the liveness
