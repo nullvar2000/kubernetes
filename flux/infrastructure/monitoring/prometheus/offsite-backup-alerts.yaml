@@ -10,7 +10,7 @@ spec:
     - name: offsite-backup
       rules:
         - alert: OffsitePostgresDumpStale
-          expr: (time() - max(kube_job_status_succeeded{job_name=~"pg-dump-.+"})) > 259200
+          expr: (time() - max(kube_job_status_completion_time{job_name=~"pg-dump-.+"})) > 259200
           for: 12h
           labels:
             severity: warning
