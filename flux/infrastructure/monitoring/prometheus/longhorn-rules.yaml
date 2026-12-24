@@ -1,0 +1,50 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: longhorn-storage
+  labels:
+    app.kubernetes.io/name: longhorn-storage
+spec:
+  groups:
+    - name: longhorn
+      rules:
+        - alert: LonghornVolumeUsageHigh
+          expr: 100 * longhorn_volume_actual_size_bytes / longhorn_volume_capacity_bytes > 85
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Longhorn volume {{ $labels.pvc }} (ns {{ $labels.pvc_namespace }}) at {{ $value | humanize }}% used'
+            runbook: 'kubectl -n longhorn-system get volumes; expand the PVC (precedent: scanner-v4-db 30->60Gi, commit b00cfae)'
+        - alert: LonghornVolumeUsageCritical
+          expr: 100 * longhorn_volume_actual_size_bytes / longhorn_volume_capacity_bytes > 95
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Longhorn volume {{ $labels.pvc }} (ns {{ $labels.pvc_namespace }}) at {{ $value | humanize }}% used'
+            runbook: expand the PVC now; ENOSPC crashloops seen 2026-11 and 2026-12-20 (scanner-v4-db WAL)
+        - alert: LonghornVolumeDegraded
+          expr: longhorn_volume_robustness{state="degraded"} == 1
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Longhorn volume {{ $labels.volume }} (ns {{ $labels.pvc_namespace }}) degraded > 15m'
+            runbook: 'kubectl -n longhorn-system get volumes; check rebuild progress, node/disk health (2026-12-20 incident: s04 XFS corruption, 23/30 degraded while pool too small)'
+        - alert: LonghornVolumeFaulted
+          expr: longhorn_volume_robustness{state="faulted"} == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Longhorn volume {{ $labels.volume }} (ns {{ $labels.pvc_namespace }}) FAULTED'
+            runbook: kubectl -n longhorn-system get volumes replicas; replica failed - investigate disk/node before rebuilding
+        - alert: LonghornMetricsAbsent
+          expr: absent(longhorn_node_count_total)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: No Longhorn metrics in Prometheus for 30m (ServiceMonitor dead or manager unhealthy)
+            runbook: kubectl -n monitoring get servicemonitor longhorn-manager; check targets + longhorn-manager pod logs

@@ -8,7 +8,9 @@ resources:
   - grafana-httproute.yaml
   - helm-release.yaml
   - helm-repo.yaml
+  - container-restart-alerts.yaml
   - hermes-rules.yaml
+  - longhorn-rules.yaml
   - namespace.yaml
   - offsite-backup-alerts.yaml
 

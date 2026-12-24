@@ -1,0 +1,27 @@
+# Companion allow-policy for the ServiceMonitor above. The longhorn chart
+# (1.12.1+) creates a longhorn-manager NetworkPolicy that restricts ingress to
+# longhorn pods only; NetworkPolicies are additive, so this opens scraping for
+# Prometheus. Not enforced today (Flannel) but required before the Cilium
+# migration.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: longhorn-manager-allow-monitoring
+  namespace: longhorn-system
+spec:
+  podSelector:
+    matchLabels:
+      app: longhorn-manager
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9500

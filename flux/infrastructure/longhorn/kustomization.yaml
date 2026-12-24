@@ -6,3 +6,5 @@ resources:
   - auto-engine-upgrade.yaml
   - backup-target.yaml
   - recurring-jobs.yaml
+  - servicemonitor.yaml
+  - networkpolicy-monitoring.yaml
