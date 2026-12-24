@@ -3,6 +3,10 @@ apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
   name: hermes-agent-gateway
+  labels:
+    # Prometheus CR ruleSelector requires release=kube-prometheus-stack;
+    # without it the rules are silently never loaded.
+    release: kube-prometheus-stack
 spec:
   groups:
     - name: hermes

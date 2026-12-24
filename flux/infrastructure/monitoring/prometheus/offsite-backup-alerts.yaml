@@ -4,6 +4,7 @@ metadata:
   name: offsite-postgres-backup
   labels:
     app.kubernetes.io/name: offsite-postgres-backup
+    release: kube-prometheus-stack
 spec:
   groups:
     - name: offsite-backup
