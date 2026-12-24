@@ -73,7 +73,8 @@ nfs packages on the NAS.
 free headroom. CONFIRMED 2026-12-23: Scratch is RAID-1 with 1.81 TB free —
 ample. `df -h /Scratch` once more after the first full backup.
 
-/data volume: 3.72 TiB, 3.18 TiB used = 85.4% (~545 GiB free) on 2026-12-24.
+/data volume: 3.72 TiB, 3.03 TiB used = 81.5% (~700 GiB free) on 2026-12-24
+after snapshot prune (was 85.4% / 3.18 TiB used — freed ~140 GiB).
 This one export backs ALL nfs-client PVCs (subdirs of
 /data/kubernetes-persistent-volumes) + the bare-NFS /data/Media share
 (jellyfin, music-assistant) — kubelet reports the same statfs for every
@@ -81,7 +82,7 @@ nfs-client PVC. Prometheus alert: KasumiNfsVolumeUsageHigh/Critical
 (flux/infrastructure/monitoring/prometheus/longhorn-rules.yaml) fires ONCE on
 it (LonghornVolumeUsage* are scoped away from nfs-client as of b5387607).
 Expanding nfs-client PVCs is pointless — the provisioner enforces no quota.
-Action 2026-12-24: prune ReadyNAS snapshots (UI Shares > <share> > Snapshots;
+Action DONE 2026-12-24: pruned ReadyNAS snapshots (UI Shares > <share> > Snapshots;
 check schedule under System > Settings > Snapshots). SSH check as root:
 `df -h /data` and `du -sh /data/*/.snapshot 2>/dev/null` (never rm .snapshot
 from the shell — delete via UI). Clear when usage < 85%.
