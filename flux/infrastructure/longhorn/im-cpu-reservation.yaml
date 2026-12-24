@@ -4,9 +4,20 @@
 # pod for a paperless-ngx volume migration hit OutOfcpu on talos-w02 (node at
 # 7759/7950m requests) and the attach stalled ~15 min. Actual cluster CPU use
 # is 8-25%; 5% (397m/worker, 197m/4-CPU storage node) is ample headroom.
-# v2 data engine is not enabled in this cluster; leave its default untouched.
-# Note: existing IM pods keep their old requests until recreated (e.g. engine
-# migration off the stale v1.11.3 IMs) — this setting governs NEW IM pods.
+# v2 stays "40" DELIBERATELY (infosec review #708): 40 is this cluster's
+# pre-existing LIVE value (verified kubectl; the CR is written by
+# longhorn-manager itself, no helm/owner refs). The fresh-install source
+# default IS {"v1":"12","v2":"12"} (longhorn-manager setting.go, v1.10.0+),
+# but our value predates that — likely migrated at the v1.9->v1.10 upgrade
+# when the separate millicpu setting (v2-data-engine-guaranteed-instance-
+# manager-cpu, default 1250m) merged into this percentage one; 1250m on the
+# smallest storage node (1950m allocatable) exceeds the 0-40 range max.
+# Pinning v2 to 12 here would *reduce* the live v2 value — a change out of
+# scope for this PR. v2-data-engine setting is false (verified), so the key
+# is inert today; "5"/"12" debate only matters if v2 is ever enabled.
+# Rollout behavior (v1.12.2 setting.go): on change, IM pods WITHOUT running
+# instances restart automatically; IM pods WITH instances (all 31 engines sit on
+# the 3 stale v1.11.3 IMs) keep old requests until instances migrate off them.
 # Helm chart values leave this key ~ (null), so the chart never renders this
 # Setting; Flux owns it here (same pattern as auto-engine-upgrade.yaml).
 apiVersion: longhorn.io/v1beta2
