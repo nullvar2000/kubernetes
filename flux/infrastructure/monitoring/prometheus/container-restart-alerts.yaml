@@ -4,6 +4,7 @@ metadata:
   name: container-restarts
   labels:
     app.kubernetes.io/name: container-restarts
+    release: kube-prometheus-stack
 spec:
   groups:
     - name: container-restarts

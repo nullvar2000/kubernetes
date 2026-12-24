@@ -4,6 +4,7 @@ metadata:
   name: longhorn-storage
   labels:
     app.kubernetes.io/name: longhorn-storage
+    release: kube-prometheus-stack
 spec:
   groups:
     - name: longhorn
