@@ -31,7 +31,7 @@ spec:
             severity: critical
           annotations:
             summary: 'Longhorn volume {{ $labels.volume }} (ns {{ $labels.pvc_namespace }}) degraded > 15m'
-            runbook: 'kubectl -n longhorn-system get volumes; check rebuild progress, node/disk health (2026-12-20 incident: s04 XFS corruption, 23/30 degraded while pool too small)'
+            runbook: 'kubectl -n longhorn-system get volumes; check rebuild progress, node/disk health (2026-12-20 incident: s04 XFS corruption)'
         - alert: LonghornVolumeFaulted
           expr: longhorn_volume_robustness{state="faulted"} == 1
           for: 5m
@@ -39,7 +39,7 @@ spec:
             severity: critical
           annotations:
             summary: 'Longhorn volume {{ $labels.volume }} (ns {{ $labels.pvc_namespace }}) FAULTED'
-            runbook: kubectl -n longhorn-system get volumes replicas; replica failed - investigate disk/node before rebuilding
+            runbook: kubectl -n longhorn-system get volumes replicas; investigate disk/node before rebuilding
         - alert: LonghornMetricsAbsent
           expr: absent(longhorn_node_count_total)
           for: 30m
@@ -47,4 +47,4 @@ spec:
             severity: warning
           annotations:
             summary: No Longhorn metrics in Prometheus for 30m (ServiceMonitor dead or manager unhealthy)
-            runbook: kubectl -n monitoring get servicemonitor longhorn-manager; check targets + longhorn-manager pod logs
+            runbook: kubectl -n monitoring get servicemonitor longhorn-manager; check targets + longhorn-manager logs
