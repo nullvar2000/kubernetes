@@ -9,8 +9,14 @@ spec:
   groups:
     - name: longhorn
       rules:
+        # kubelet_volume_stats also covers nfs-client PVs, but those are subdirs of ONE
+        # kasumi export and all report the same statfs of the NAS filesystem (5 duplicate
+        # PVC alerts at 85.4% seen 2026-12-24). Usage rules are scoped to Longhorn; the
+        # NAS filesystem alerts once via the kasumi-nas group below.
         - alert: LonghornVolumeUsageHigh
-          expr: 100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 85
+          expr: >
+            100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 85
+            unless on(namespace,persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass="nfs-client"}
           for: 30m
           labels:
             severity: warning
@@ -18,7 +24,9 @@ spec:
             summary: 'Volume {{ $labels.persistentvolumeclaim }} (ns {{ $labels.namespace }}) at {{ $value | humanize }}% filesystem usage'
             runbook: 'kubectl -n longhorn-system get volumes; expand the PVC (precedent: scanner-v4-db 30->60Gi, commit b00cfae)'
         - alert: LonghornVolumeUsageCritical
-          expr: 100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 95
+          expr: >
+            100 * kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 95
+            unless on(namespace,persistentvolumeclaim) kube_persistentvolumeclaim_info{storageclass="nfs-client"}
           for: 15m
           labels:
             severity: critical
@@ -49,3 +57,29 @@ spec:
           annotations:
             summary: No Longhorn metrics in Prometheus for 30m (ServiceMonitor dead or manager unhealthy)
             runbook: kubectl -n monitoring get servicemonitor longhorn-manager; check targets + longhorn-manager logs
+    - name: kasumi-nas
+      rules:
+        # nfs-client = nfs-subdir-external-provisioner on kasumi: every PVC is a subdir of
+        # /data/kubernetes-persistent-volumes; capacity/used are the NAS /data volume's
+        # statfs (all series identical). Aggregate to ONE alert. Expanding any PVC does
+        # nothing here - the provisioner enforces no quota.
+        - alert: KasumiNfsVolumeUsageHigh
+          expr: >
+            100 * max by (storageclass) (kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes
+            * on(namespace,persistentvolumeclaim) group_left(storageclass) kube_persistentvolumeclaim_info{storageclass="nfs-client"}) > 85
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'kasumi /data (nfs-client backing volume) at {{ $value | humanize }}% usage — shared by all nfs-client PVCs'
+            runbook: 'kasumi: df -h /data; reclaim via ReadyNAS UI (snapshot schedules/retention) or grow volume; PVC expansion has no effect (no quota)'
+        - alert: KasumiNfsVolumeUsageCritical
+          expr: >
+            100 * max by (storageclass) (kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes
+            * on(namespace,persistentvolumeclaim) group_left(storageclass) kube_persistentvolumeclaim_info{storageclass="nfs-client"}) > 95
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'kasumi /data (nfs-client backing volume) at {{ $value | humanize }}% usage — ENOSPC risk for all nfs-client workloads'
+            runbook: 'kasumi: df -h /data; reclaim snapshots/media NOW; 2026-12: hard NFS mounts stall pods on ENOSPC'
