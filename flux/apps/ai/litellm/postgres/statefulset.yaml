@@ -41,35 +41,35 @@ spec:
             limits:
               memory: "4Gi"
               cpu: "500m"
+          readinessProbe:
+            exec:
+              command:
+                - "pg_isready"
+                - "-U"
+                - "$(POSTGRES_USER)"
+                - "-d"
+                - "$(POSTGRES_DB)"
+                - "-h"
+                - "localhost"
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 15
+            failureThreshold: 5
+          livenessProbe:
+            exec:
+              command:
+                - "pg_isready"
+                - "-U"
+                - "$(POSTGRES_USER)"
+                - "-d"
+                - "$(POSTGRES_DB)"
+                - "-h"
+                - "localhost"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
       restartPolicy: Always
-      readinessProbe:
-        exec:
-          command:
-            - "pg_isready"
-            - "-U"
-            - "$(POSTGRES_USER)"
-            - "-d"
-            - "$(POSTGRES_DB)"
-            - "-h"
-            - "localhost"
-        initialDelaySeconds: 60
-        periodSeconds: 20
-        timeoutSeconds: 15
-        failureThreshold: 5
-      livenessProbe:
-        exec:
-          command:
-            - "pg_isready"
-            - "-U"
-            - "$(POSTGRES_USER)"
-            - "-d"
-            - "$(POSTGRES_DB)"
-            - "-h"
-            - "localhost"
-        initialDelaySeconds: 30
-        periodSeconds: 10
-        timeoutSeconds: 5
-        failureThreshold: 3
   volumeClaimTemplates:
     - metadata:
         name: postgres-data

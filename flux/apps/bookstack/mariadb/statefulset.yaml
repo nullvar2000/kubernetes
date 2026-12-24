@@ -44,27 +44,27 @@ spec:
             limits:
               memory: 4Gi
               cpu: 500m
+          readinessProbe:
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "MYSQL_PWD=$MARIADB_PASSWORD mariadb-admin ping -u $MARIADB_USER"
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          livenessProbe:
+            exec:
+              command:
+                - "sh"
+                - "-c"
+                - "MYSQL_PWD=$MARIADB_PASSWORD mariadb-admin ping -u $MARIADB_USER"
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
       restartPolicy: Always
-      readinessProbe:
-        exec:
-          command:
-            - "sh"
-            - "-c"
-            - "mariadb-admin ping -u $MARIADB_USER -p$MARIADB_PASSWORD"
-        initialDelaySeconds: 60
-        periodSeconds: 30
-        timeoutSeconds: 5
-        failureThreshold: 5
-      livenessProbe:
-        exec:
-          command:
-            - "sh"
-            - "-c"
-            - "mariadb-admin ping -u $MARIADB_USER -p$MARIADB_PASSWORD"
-        initialDelaySeconds: 30
-        periodSeconds: 10
-        timeoutSeconds: 5
-        failureThreshold: 3
       volumes:
         - name: mariadb-data
           persistentVolumeClaim:
