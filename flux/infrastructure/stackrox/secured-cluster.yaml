@@ -34,6 +34,26 @@ spec:
   # index report, and node CVEs stay empty (nodes=10, node_components=0).
   # Give that container an emptyDir at /tmp.
   overlays:
+    # Right-size sensor scheduler reservations (2026-12-24): ACS 4.11 default
+    # requests (2 CPU / 4Gi) sat on talos-w02 = 25% of the node's schedulable
+    # CPU while the pod actually uses ~9m CPU / 392Mi (kubectl top). w02 hit
+    # 97% CPU-request saturation and a Longhorn IM pod went OutOfcpu
+    # (PR #708 context). Requests cut to 250m/1Gi; limits unchanged
+    # (4 CPU / 8Gi) so bursts during policy-heavy churn are unaffected.
+    # Central-side "cluster resource requirements" stays unset — operator
+    # overlay is the single source of truth.
+    - apiVersion: apps/v1
+      kind: Deployment
+      name: sensor
+      patches:
+        - path: spec.template.spec.containers[name:sensor].resources
+          value: |
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
     - apiVersion: apps/v1
       kind: DaemonSet
       name: collector
