@@ -1,0 +1,17 @@
+# Longhorn manager metrics (:9500 /metrics, verified on v1.12.2). Selects the
+# chart-owned longhorn-backend Service (label app=longhorn-manager).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: longhorn-manager
+  namespace: longhorn-system
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: longhorn-manager
+  endpoints:
+    - port: manager
+      path: /metrics
+      interval: 60s

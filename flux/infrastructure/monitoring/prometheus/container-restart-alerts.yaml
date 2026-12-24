@@ -1,0 +1,26 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: container-restarts
+  labels:
+    app.kubernetes.io/name: container-restarts
+spec:
+  groups:
+    - name: container-restarts
+      rules:
+        - alert: DatabaseContainerCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace=~"litellm|mattermost|keycloak|paperless-ngx|bookstack", pod=~".*postgres.*|mariadb"}[15m]) > 3
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Crash-loop: {{ $labels.namespace }}/{{ $labels.pod }} container {{ $labels.container }}'
+            runbook: kubectl -n <ns> logs <pod> --previous; litellm 503s follow from dead postgres (2026-12-21 incident ran for days unnoticed)
+        - alert: LitellmContainerCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="litellm", pod=~"litellm.*"}[15m]) > 3
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: 'Crash-loop: {{ $labels.namespace }}/{{ $labels.pod }} container {{ $labels.container }}'
+            runbook: kubectl -n litellm logs <pod> --previous
