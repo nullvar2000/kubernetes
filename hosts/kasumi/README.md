@@ -6,6 +6,16 @@ Status: APPLIED on the NAS 2026-12-23 — NFSv4 enabled via UI; volume `Scratch`
 (RAID-1, 1.81 TB free) + share `offsite` with NFS Read/Write + Root Access for
 192.168.30.0/24; `mount -t nfs4 kasumi:/Scratch/offsite` verified from a LAN box.
 
+EOL notice (2026-12-24): the 2304 hardware and ReadyNAS OS 6 are end-of-life —
+no further OS updates. paul is planning to replace the OS with a standard
+distro (in progress). Cluster constraints the replacement must honor: the
+hostname `kasumi` and export paths are hardcoded in static PVs, the
+nfs-subdir-external-provisioner helm release, the bare /data/Media mounts
+(jellyfin, music-assistant), and the Longhorn backupTargetURL
+(nfs://kasumi:/Scratch/offsite) — keep them stable or plan a PV migration.
+A standard distro also retires the NFSv3-only defect below and the "never edit
+/etc/exports" rule (exports become manually managed).
+
 ## Role in the cluster
 - Serves NFS to the Talos cluster: exports under /data (jellyfin + music-assistant
   bare-NFS mounts of /data/Media, legacy static nfs-client PVs under
