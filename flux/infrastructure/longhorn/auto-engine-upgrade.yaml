@@ -3,10 +3,12 @@
 # still on v1.11.1 engines after the manager went to v1.11.3 (verified via
 # kubectl; the BookStack TODO's "93" was the engineimages REFCOUNT column).
 # Ramp protocol: 1 for the first observation window, then 3 (docs
-# recommendation). Setting CRs carry a top-level `value` (v1.11 CRD).
+# recommendation). Ramp complete 2026-12-24: first migration at limit 1
+# ran clean (35 volumes, zero workload restarts), now at the docs value 3.
+# Setting CRs carry a top-level `value` (v1.11 CRD).
 apiVersion: longhorn.io/v1beta2
 kind: Setting
 metadata:
   name: concurrent-automatic-engine-upgrade-per-node-limit
   namespace: longhorn-system
-value: "1"
+value: "3"
