@@ -12,7 +12,7 @@ spec:
     - name: hermes
       rules:
         - alert: HermesAgentNotReady
-          expr: kube_pod_status_ready{condition="false", namespace=~"hermes-.*"} == 1
+          expr: kube_pod_status_ready{condition="false", namespace=~"hermes-.*"} == 1 and on(namespace,pod) kube_pod_owner{owner_kind="StatefulSet"} == 1
           for: 5m
           labels:
             severity: warning
