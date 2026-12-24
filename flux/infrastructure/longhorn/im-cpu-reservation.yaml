@@ -1,0 +1,17 @@
+# Longhorn setting: per-IM-pod CPU *request* as % of node allocatable CPU.
+# Default 12% => 954m on each 8-CPU worker. Longhorn 1.12 runs IMs as Pods, so
+# the request is a hard scheduler reservation: on 2026-12-24 the replacement IM
+# pod for a paperless-ngx volume migration hit OutOfcpu on talos-w02 (node at
+# 7759/7950m requests) and the attach stalled ~15 min. Actual cluster CPU use
+# is 8-25%; 5% (397m/worker, 197m/4-CPU storage node) is ample headroom.
+# v2 data engine is not enabled in this cluster; leave its default untouched.
+# Note: existing IM pods keep their old requests until recreated (e.g. engine
+# migration off the stale v1.11.3 IMs) — this setting governs NEW IM pods.
+# Helm chart values leave this key ~ (null), so the chart never renders this
+# Setting; Flux owns it here (same pattern as auto-engine-upgrade.yaml).
+apiVersion: longhorn.io/v1beta2
+kind: Setting
+metadata:
+  name: guaranteed-instance-manager-cpu
+  namespace: longhorn-system
+value: '{"v1":"5","v2":"40"}'

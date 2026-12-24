@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - httproute.yaml
   - auto-engine-upgrade.yaml
+  - im-cpu-reservation.yaml
   - backup-target.yaml
   - recurring-jobs.yaml
