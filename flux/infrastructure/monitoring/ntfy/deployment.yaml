@@ -37,7 +37,7 @@ spec:
         # Idempotent via --ignore-exists; does NOT rotate passwords of existing
         # users — rotation is a manual 'ntfy user change-pass' (plan §9).
         - name: seed-admin-user
-          image: docker.io/binwiederhier/ntfy:v2.38.4 # {"$imagepolicy": "flux-system:ntfy-policy"}
+          image: docker.io/binwiederhier/ntfy:v2.39.0 # {"$imagepolicy": "flux-system:ntfy-policy"}
           # NB: --auth-file belongs to the parent 'user' command's flag set and
           # is rejected after the 'add' subcommand; it is supplied via its
           # EnvVars (NTFY_AUTH_FILE) instead. NTFY_PASSWORD is the documented
@@ -76,7 +76,7 @@ spec:
               mountPath: /var/lib/ntfy
       containers:
         - name: ntfy
-          image: docker.io/binwiederhier/ntfy:v2.38.4 # {"$imagepolicy": "flux-system:ntfy-policy"}
+          image: docker.io/binwiederhier/ntfy:v2.39.0 # {"$imagepolicy": "flux-system:ntfy-policy"}
           args: ["serve"]
           ports:
             - name: http
