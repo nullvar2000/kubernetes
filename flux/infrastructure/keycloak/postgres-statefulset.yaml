@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: postgres
-          image: docker.io/library/postgres:17.9-alpine3.23 # {"$imagepolicy": "flux-system:postgres-17-policy"}
+          image: docker.io/library/postgres:17.12-alpine3.25 # {"$imagepolicy": "flux-system:postgres-17-policy"}
           ports:
             - name: postgres
               containerPort: 5432
@@ -38,7 +38,7 @@ spec:
           volumeMounts:
             - name: postgres-data
               mountPath: /var/lib/postgresql/data
-          resources: 
+          resources:
             requests:
               memory: "64Mi"
               cpu: "250m"
