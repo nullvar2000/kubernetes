@@ -48,11 +48,14 @@ custom_providers:
 # Cluster TODO page through it. Requires the agent's LiteLLM key to carry
 # object_permission.mcp_servers: ["bookstack"] in the LiteLLM DB — without
 # that grant the gateway refuses the MCP session (added 2026-11-25).
+# fastcrw is intentionally omitted (2026-12-26): neither hermes agent key
+# (platform-engineer, infosec-engineer) carries the fastcrw MCP grant in the
+# LiteLLM DB (object_permission.mcp_servers = ["bookstack"] only), so the
+# entry was dead config — the PE paid a 403 + retry on every MCP connect
+# cycle (~1 min/task). If an agent is ever granted fastcrw, add the same
+# url/headers shape back here. seed.sh strips the retired entry from PVCs
+# that were seeded with it.
 mcp_servers:
-  fastcrw:
-    url: http://litellm.litellm.svc.cluster.local:4000/mcp/fastcrw
-    headers:
-      Authorization: "Bearer ${env:LITELLM_API_KEY}"
   bookstack:
     url: http://litellm.litellm.svc.cluster.local:4000/mcp/bookstack
     headers:

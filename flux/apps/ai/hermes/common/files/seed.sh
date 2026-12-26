@@ -85,6 +85,49 @@ ensure_model() {
 }
 ensure_model
 
+# Retired mcp_servers entries: config.yaml is seeded only on first boot (see
+# top), so entries deleted from the template survive on existing PVCs. The
+# fastcrw entry was removed 2026-12-26 — no hermes agent key carries the
+# fastcrw MCP grant (LiteLLM object_permission.mcp_servers = ["bookstack"]
+# only) and the PE retried the guaranteed-403 connection on every MCP connect
+# cycle (~1 min/task). Line-based block removal (no yaml round-trip: hermes
+# owns this file's shape). Add further retired entries to RETIRED_MCP.
+strip_retired_mcp() {
+  [ -f "$DATA/config.yaml" ] || return 0
+  out=$(RETIRED_MCP="fastcrw" python3 - "$DATA/config.yaml" <<'PY'
+import os, sys
+retired = {t for t in os.environ.get("RETIRED_MCP", "").split(",") if t.strip()}
+path = sys.argv[1]
+lines = open(path).read().splitlines(keepends=True)
+drop, i = set(), 0
+while i < len(lines):
+    if lines[i].rstrip("\r\n") == "mcp_servers:":
+        i += 1
+        entry = None
+        while i < len(lines):
+            nxt = lines[i]
+            if not nxt.startswith("  ") or nxt.rstrip("\r\n") == "":
+                break  # dedent/blank: end of the mcp_servers section
+            if nxt.startswith("  ") and not nxt.startswith("   ") and nxt.rstrip("\r\n").endswith(":"):
+                entry = nxt.strip().rstrip(":")  # section-level key, e.g. "fastcrw"
+            if entry in retired:
+                drop.add(i)
+            i += 1
+        continue
+    i += 1
+removed = sorted({l.strip().rstrip(":") for j, l in enumerate(lines)
+                  if j in drop and l.startswith("  ") and not l.startswith("   ")})
+if drop:
+    open(path, "w").writelines([l for j, l in enumerate(lines) if j not in drop])
+    print("stripped mcp_servers: " + ", ".join(removed))
+else:
+    print("no retired mcp_servers entries present")
+PY
+) || out="WARN: python3 could not parse config.yaml (mcp cleanup skipped)"
+  echo "$out"
+}
+strip_retired_mcp
+
 ensure_cron() {
   name="$1"; schedule="$2"; prompt="$3"; deliver="${4:-}"; model="${5:-}"
 
