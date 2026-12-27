@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: solar-data
+  namespace: solar
+  labels:
+    app: solar
+    # Join the nightly postgres-backup RecurringJob (group `postgres`,
+    # flux/infrastructure/longhorn/recurring-jobs.yaml) -> offsite to
+    # nfs://kasumi:/Scratch/offsite. Same declarative pattern as
+    # flux/infrastructure/keycloak/postgres-pvc.yaml.
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/postgres: enabled
+spec:
+  storageClassName: longhorn
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
