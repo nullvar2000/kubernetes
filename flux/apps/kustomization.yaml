@@ -12,6 +12,7 @@ resources:
   - paperless-ngx
   - smart-home
   - searxng
+  - solar
   - syncthing
   - uptime-kuma
   - wallos
