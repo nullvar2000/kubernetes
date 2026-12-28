@@ -38,7 +38,7 @@ spec:
         # Pinned to the first upstream semver release (v0.1.0, 2026-12-27).
         # Bumped automatically by imageupdateautomation.yaml in this
         # directory (ImagePolicy semver >=0.1.0 -> PR to main).
-        image: ghcr.io/nullvar2000/solar-system-planner:0.2.1
+        image: ghcr.io/nullvar2000/solar-system-planner:0.3.0
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
