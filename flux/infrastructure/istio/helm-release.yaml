@@ -16,7 +16,7 @@ spec:
   chart:
     spec:
       chart: base
-      version: 1.30.8
+      version: 1.32.2
       sourceRef:
         kind: HelmRepository
         name: istio
@@ -40,13 +40,13 @@ spec:
   chart:
     spec:
       chart: istiod
-      version: 1.30.8
+      version: 1.32.2
       sourceRef:
         kind: HelmRepository
         name: istio
   values:
-    # Pinned: 1.30 changed the chart's default registry to registry.istio.io;
-    # keep pulls on the proven docker.io path (revisit in hop 3).
+    # Pinned: istio 1.31 retired registry.istio.io (GCP hosting gone);
+    # Docker Hub is the canonical image source from 1.31 on. Do not remove.
     hub: docker.io/istio
     profile: ambient
     resources:
@@ -76,7 +76,7 @@ spec:
   chart:
     spec:
       chart: cni
-      version: 1.30.8
+      version: 1.32.2
       sourceRef:
         kind: HelmRepository
         name: istio
@@ -110,7 +110,7 @@ spec:
   chart:
     spec:
       chart: ztunnel
-      version: 1.30.8
+      version: 1.32.2
       sourceRef:
         kind: HelmRepository
         name: istio
