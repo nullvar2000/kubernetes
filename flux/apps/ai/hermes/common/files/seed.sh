@@ -85,6 +85,26 @@ ensure_model() {
 }
 ensure_model
 
+ensure_reasoning_effort() {
+  # Thinking-depth cap, git-owned (per-overlay agent.env) and reconciled into
+  # config.yaml exactly like model.default. Levels: none minimal low medium
+  # high xhigh max ultra (hermes clamps to what the wire accepts). muse's chat
+  # template defaults to xhigh when nothing is sent and has no off switch, so
+  # leaving this unset = xhigh on every turn. `hermes config set` prints a
+  # stale "not a recognized config key" notice (agent.reasoning_effort IS read
+  # for every surface by resolve_reasoning_config) but saves and exits 0.
+  [ -n "${HERMES_REASONING_EFFORT:-}" ] || return 0
+  current=$(hermes config get agent.reasoning_effort 2>/dev/null | tail -1 | tr -d '[:space:]')
+  if [ "$current" = "$HERMES_REASONING_EFFORT" ]; then
+    echo "agent.reasoning_effort already $HERMES_REASONING_EFFORT"
+  elif hermes config set agent.reasoning_effort "$HERMES_REASONING_EFFORT" >/dev/null 2>&1; then
+    echo "reconciled agent.reasoning_effort: ${current:-<unset>} -> $HERMES_REASONING_EFFORT"
+  else
+    echo "WARN: could not set agent.reasoning_effort (continuing)"
+  fi
+}
+ensure_reasoning_effort
+
 # Retired mcp_servers entries: config.yaml is seeded only on first boot (see
 # top), so entries deleted from the template survive on existing PVCs. The
 # fastcrw entry was removed 2026-12-26 — no hermes agent key carries the

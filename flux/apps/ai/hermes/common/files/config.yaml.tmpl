@@ -14,6 +14,10 @@ model:
   default: muse-glimmer-30b
   provider: litellm-local
   context_length: 524288
+# Fresh-PVC fallback for the thinking cap; seed.sh reconciles the live value
+# from HERMES_REASONING_EFFORT (per-overlay agent.env) on every pod start.
+agent:
+  reasoning_effort: medium
 custom_providers:
   - name: litellm-local
     base_url: http://litellm.litellm.svc.cluster.local:4000/v1
