@@ -42,18 +42,32 @@ spec:
             limits:
               cpu: '2'
               memory: 4Gi
-          livenessProbe:
+          # Incident 2026-12-30: v1.116.0 added startup work (query-engine,
+          # spend-log index checks) — cold start measured ~2m45s from container
+          # start to uvicorn listening, so the old liveness grace (120s delay +
+          # 3x15s) SIGKILLed it mid-boot (exit 137, crash-looped twice).
+          startupProbe:
             httpGet:
               path: /health/liveliness
               port: 4000
-            initialDelaySeconds: 120
-            periodSeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 40  # ~6.5 min max before the container restarts
           readinessProbe:
             httpGet:
               path: /health/readiness
               port: 4000
-            initialDelaySeconds: 120
             periodSeconds: 15
+            timeoutSeconds: 5   # 1s default saw EOF while booting/indexing
+            failureThreshold: 3
+            successThreshold: 1
+          livenessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: 4000
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5  # container restart ~75s after :4000 goes deaf
       restartPolicy: Always
       volumes:
         - name: litellm-config-yaml
