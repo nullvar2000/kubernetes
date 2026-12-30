@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  namespace: litellm
+  labels:
+    app: redis
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      # Shared cache + per-key TPM/RPM/budget counters for the 2 litellm
+      # replicas (litellm enables redis on REDIS_URL). Ephemeral on purpose:
+      # counters re-accrue after a restart; spend history lives in Postgres.
+      # Config (incl. requirepass) mounted from the redis Secret.
+      securityContext:
+        fsGroup: 999
+      containers:
+        - name: redis
+          image: docker.io/library/redis:8.12.2 # {"$imagepolicy": "flux-system:redis-policy"}
+          # official image ENTRYPOINT is redis-server; args append the config
+          args:
+            - /etc/redis/redis.conf
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          volumeMounts:
+            - name: redis-conf
+              mountPath: /etc/redis/redis.conf
+              subPath: redis.conf
+              readOnly: true
+            - name: redis-data
+              mountPath: /data
+          resources:
+            requests:
+              memory: 64Mi
+              cpu: 50m
+            limits:
+              memory: 256Mi
+              cpu: 500m
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 15
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 2
+            failureThreshold: 5
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+      restartPolicy: Always
+      volumes:
+        - name: redis-conf
+          secret:
+            secretName: redis
+        - name: redis-data
+          emptyDir: {}

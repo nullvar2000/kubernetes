@@ -8,6 +8,10 @@ resources:
   - postgres/service.yaml
   - postgres/imageupdateautomation.yaml
   - postgres/backup-cronjob.yaml
+  - redis/secrets.clear.yaml
+  - redis/deployment.yaml
+  - redis/service.yaml
+  - redis/imageupdateautomation.yaml
   - litellm/secrets.clear.yaml
   - litellm/deployment.yaml
   - litellm/service.yaml
