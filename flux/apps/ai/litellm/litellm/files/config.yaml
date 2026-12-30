@@ -100,7 +100,7 @@ model_list:
       cache_read_input_token_cost: 0.00000000083
   - model_name: muse-glimmer-30b
     litellm_params:
-      model: openai/muse-glimmer-30b
+      model: openai/muse-glimmer-1.5-30b
       api_base: http://kiln.kingperch.xyz:9931/v1
       api_key: os.environ/LLAMA_SERVER_API_KEY
       max_context_length: 131072
