@@ -72,6 +72,19 @@ spec:
             periodSeconds: 15
             timeoutSeconds: 5
             failureThreshold: 5  # container restart ~75s after :4000 goes deaf
+          # PSA restricted compliance (cluster-wide PSA default is warn). The
+          # ghcr image (apko-built) already runs as nonroot/65532 with /app
+          # owned by it — these fields only declare what the runtime already
+          # does, so this changes nothing operationally.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
       restartPolicy: Always
       volumes:
         - name: litellm-config-yaml
