@@ -1,6 +1,13 @@
 general_settings:
   store_model_in_db: true
   disable_env_credential_login: true
+  # Direct peers on :4000 are always pod IPs: the istio ingress
+  # (gateway-api-istio envoy) appends the real client to X-Forwarded-For, and
+  # in-cluster clients (hermes, opencode) hit the Service directly. Trust the
+  # flannel pod CIDR so Admin UI sign-in throttling keys on the real client
+  # across usernames (v1.116.0 login_throttle warning, 2026-12-30).
+  trusted_proxy_ranges:
+    - 10.244.0.0/16
   
 model_list:
   # forge (forge.kingperch.xyz / 192.168.30.225) runs two API-key-gated
