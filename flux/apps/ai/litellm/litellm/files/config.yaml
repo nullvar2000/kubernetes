@@ -71,22 +71,20 @@ model_list:
       cache_read_input_token_cost: 0.00000000235
   # Wattage/throughput numbers behind the per-token costs below were measured
   # 2026-09-24 on the now-retired 192.168.30.254 host (P40, GPU 0: active GPU W
-  # + ~50W system baseline, rate $0.12215/kWh, Aug 2026 bill): gemma-4-12b
-  # 123W/25.5 tok/s gen; gemma-4-26b (MoE A4B) 93W/47.5 tok/s; muse-glimmer-30b
-  # 154W/12.5 tok/s. These models now run on kiln (192.168.30.240:9931,
-  # model-swap, only one resident at a time); the per-token costs below are
-  # stale placeholders pending re-measurement on kiln.
-  - model_name: gemma4-12b
-    litellm_params:
-      model: openai/gemma-4-12b
-      api_base: http://kiln.kingperch.xyz:9931/v1
-      api_key: os.environ/LLAMA_SERVER_API_KEY
-      max_context_length: 131072
-    model_info:
-      max_input_tokens: 131072 # = preset --ctx-size (see qwen3.8-27b note)
-      input_cost_per_token: 0.00000001554
-      output_cost_per_token: 0.00000022991
-      cache_read_input_token_cost: 0.00000000155
+  # + ~50W system baseline, rate $0.12215/kWh, Aug 2026 bill): gemma-4-26b
+  # (MoE A4B) 93W/47.5 tok/s; muse-glimmer 154W/12.5 tok/s. These models now run
+  # on kiln (192.168.30.240:9931, model-swap, only one resident at a time); the
+  # per-token costs below are stale placeholders pending re-measurement on kiln
+  # with llm-cost.sh (current kiln tok/s: ai-server projects/llama-server/
+  # BENCHMARKS.md).
+  # DROPPED from this list 2026-12-30, mirroring kiln's preset whitelist trim:
+  # gemma4-12b and qwen3.5-9b. kiln no longer serves either (verified: 400
+  # "model 'gemma-4-12b' not found" from the router), and nothing else here or in
+  # flux/apps/ai/hermes referenced them (hermes pins qwen3.8-27b and
+  # qwen3.8-flash-next only). Their GGUFs stay on kiln's disk for a possible
+  # Tesla P40 role, so re-adding = an INI section on kiln plus an entry here.
+  # store_model_in_db caveat: the Postgres rows can outlive this file — if the
+  # Admin UI still lists them after the roll, delete them there.
   - model_name: gemma4-26b
     litellm_params:
       model: openai/gemma-4-26b
@@ -98,29 +96,33 @@ model_list:
       input_cost_per_token: 0.00000000834
       output_cost_per_token: 0.00000010191
       cache_read_input_token_cost: 0.00000000083
+  # kiln serves Muse-Glimmer-1.5-30B (the 1.0 GGUF was deleted 2026-12-30). The
+  # public model_name stays muse-glimmer-30b so existing clients and key grants
+  # keep working — the two /v1/models lists legitimately disagree; to prove which
+  # upstream a name hits, use the kiln metrics counter delta (ai-server
+  # projects/llama-server/README.md).
   - model_name: muse-glimmer-30b
     litellm_params:
       model: openai/muse-glimmer-1.5-30b
       api_base: http://kiln.kingperch.xyz:9931/v1
       api_key: os.environ/LLAMA_SERVER_API_KEY
-      max_context_length: 131072
+      max_context_length: 524288
     model_info:
-      max_input_tokens: 131072 # = preset --ctx-size (see qwen3.8-27b note)
+      # kiln is configured for ctx 1048576, but that KV pool is SHARED across the
+      # model's parallel=2 slots (~524288 each when two streams overlap), and
+      # prompt eval there is only ~415 tok/s — a 900k-token prompt would hold the
+      # V620 for ~35 min. This is the guardrail: what one stream can be
+      # guaranteed, not the server's headline number. v1.113.x ignores
+      # litellm_params.max_context_length, so max_input_tokens is the effective
+      # cap (see the qwen3.8-27b note).
+      max_input_tokens: 524288
+      # muse always thinks: its chat template defaults reasoning_effort to
+      # 'xhigh' (no off switch, no enable_thinking). Send reasoning_effort
+      # low|medium|high|xhigh per request when you need shorter thinking — a small
+      # max_tokens with xhigh yields finish_reason=length and empty content.
       input_cost_per_token: 0.00000002790
       output_cost_per_token: 0.00000055180
       cache_read_input_token_cost: 0.00000000279
-  - model_name: qwen3.5-9b
-    litellm_params:
-      model: openai/qwen3.5-9b
-      api_base: http://kiln.kingperch.xyz:9931/v1
-      api_key: os.environ/LLAMA_SERVER_API_KEY
-      # 131072 from the preset's --ctx-size; the router's reported
-      # context_length (262144) is the model native cap, not what the
-      # server is configured for.
-      max_context_length: 131072
-    model_info:
-      max_input_tokens: 131072 # = preset --ctx-size (see qwen3.8-27b note)
-    # No cost entries: electricity cost not yet measured on kiln.
 
 mcp_servers:
   searxng_local:
