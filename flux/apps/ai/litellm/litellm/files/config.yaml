@@ -80,8 +80,9 @@ model_list:
   # DROPPED from this list 2026-12-30, mirroring kiln's preset whitelist trim:
   # gemma4-12b and qwen3.5-9b. kiln no longer serves either (verified: 400
   # "model 'gemma-4-12b' not found" from the router), and nothing else here or in
-  # flux/apps/ai/hermes referenced them (hermes pins qwen3.8-27b and
-  # qwen3.8-flash-next only). Their GGUFs stay on kiln's disk for a possible
+  # flux/apps/ai/hermes referenced them (hermes pinned qwen3.8-27b and
+  # qwen3.8-flash-next only then; since 2026-12-30 it pins muse-glimmer-30b +
+  # one cron-pinned qwen4-35b). Their GGUFs stay on kiln's disk for a possible
   # Tesla P40 role, so re-adding = an INI section on kiln plus an entry here.
   # store_model_in_db caveat: the Postgres rows can outlive this file — if the
   # Admin UI still lists them after the roll, delete them there.

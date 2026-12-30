@@ -11,15 +11,19 @@
 # custom_providers: list into a providers: dict on first boot (_config_version
 # bump).
 model:
-  default: qwen3.8-flash-next
+  default: muse-glimmer-30b
   provider: litellm-local
-  context_length: 262144
+  context_length: 524288
 custom_providers:
   - name: litellm-local
     base_url: http://litellm.litellm.svc.cluster.local:4000/v1
     key_env: LITELLM_API_KEY
-    model: qwen3.8-flash-next
+    model: muse-glimmer-30b
     models:
+      muse-glimmer-30b:
+        # litellm's per-stream guardrail (kiln's 1M KV pool shared over
+        # parallel=2; = model_info.max_input_tokens in litellm config.yaml)
+        context_length: 524288
       qwen3.8-27b:
         # live kiln serving cap (models-preset.ini ctx-size / litellm
         # max_input_tokens)
