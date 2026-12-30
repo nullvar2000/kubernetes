@@ -9,9 +9,13 @@ spec:
   selector:
     matchLabels:
       app: litellm
-  replicas: 1
-  strategy:
-    type: Recreate
+  # Stateless (all state in Postgres; no PVC) — 2 replicas + default
+  # RollingUpdate: the new pod must pass startupProbe/readiness before the old
+  # one is killed, so image bumps and configMap rolls have no outage window.
+  # (Recreate here was only ever needed for single-replica prisma migrations;
+  # rolling starts them one new pod at a time.) Trade-off without REDIS_URL:
+  # per-key TPM/RPM/budget counters are per-pod, so limits are approximate.
+  replicas: 2
   template:
     metadata:
       labels:
