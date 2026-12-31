@@ -15,11 +15,14 @@ spec:
   chart:
     spec:
       chart: headlamp
-      version: '0.46.0'
+      version: '0.47.0'
       sourceRef:
         kind: HelmRepository
         name: headlamp
   values:
+    clusterRoleBinding:
+      create: true
+      clusterRoleName: cluster-admin
     config:
       inCluster: true
       enableHelm: true
@@ -47,6 +50,13 @@ spec:
           maxConcurrent: 2
       baseImage: node:lts-alpine
       version: latest
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          cpu: 1000m
+          memory: 2048Mi
     persistentVolumeClaim:
       enabled: true
       size: 8Gi
@@ -55,3 +65,10 @@ spec:
         - ReadWriteOnce
     ingress:
       enabled: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 1000m
+        memory: 1024Mi
